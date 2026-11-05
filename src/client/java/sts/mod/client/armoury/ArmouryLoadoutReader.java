@@ -162,7 +162,9 @@ public final class ArmouryLoadoutReader {
 			}
 			resolvedSlots[i] = slot;
 			ItemStack stack = menu.slots.get(slot).getItem();
-			itemKeys[i] = matchItemKey(stack, items);
+			// Armoury exports always use the item's highest masterwork variant,
+			// regardless of the level currently shown on the loadout icon.
+			itemKeys[i] = matchItemKey(stack, items, true);
 			if ("None".equals(itemKeys[i]) && !stack.isEmpty()) {
 				JsonObject payload = ItemUploader.buildPayload(stack);
 				String displayName = payload.get("name").getAsString();
@@ -297,6 +299,15 @@ public final class ArmouryLoadoutReader {
 	// masterwork variant. Also used by the viewed-player readers (/ps
 	// equipment), which show the same items.
 	public static String matchItemKey(ItemStack stack, List<MonumentaItemDefinition> items) {
+		return matchItemKey(stack, items, false);
+	}
+
+	/**
+	 * {@code highestMasterwork} is used by Armoury exports: the loadout icon's
+	 * displayed masterwork level is ignored and the highest dictionary variant
+	 * is exported. /ps keeps the item's actual level by passing false.
+	 */
+	public static String matchItemKey(ItemStack stack, List<MonumentaItemDefinition> items, boolean highestMasterwork) {
 		if (stack.isEmpty() || items.isEmpty()) {
 			return "None";
 		}
@@ -304,7 +315,7 @@ public final class ArmouryLoadoutReader {
 		boolean exNamed = !stripExPrefix(rawName).equals(rawName);
 		String name = stripExPrefix(rawName);
 		String baseItem = vanillaBaseName(stack);
-		int wantedLevel = masterworkLevelFromStack(stack);
+		int wantedLevel = highestMasterwork ? -1 : masterworkLevelFromStack(stack);
 		if (exNamed && wantedLevel == 0) {
 			// Marked EX but the level is unreadable: take the highest variant
 			// instead of the base item.
@@ -503,10 +514,14 @@ public final class ArmouryLoadoutReader {
 			if (id == null) {
 				continue;
 			}
-			if (enhanced) {
+			boolean specSkill = specIds.contains(id);
+			// Enhancements are class-skill only. A spec ability can carry a
+			// visual marker in the GUI, but it must not be exported as an
+			// enhancement or the site offers an enhancement box for a spec.
+			if (enhanced && !specSkill) {
 				enhancements.add(id);
 			}
-			(specIds.contains(id) ? specSkills : skills).add(new BuildTokenEncoder.Skill(id, points));
+			(specSkill ? specSkills : skills).add(new BuildTokenEncoder.Skill(id, points));
 		}
 	}
 

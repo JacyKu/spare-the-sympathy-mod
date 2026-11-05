@@ -465,7 +465,10 @@ public final class SkillPickerOverlay {
 				highlightSlot(graphics, container, slot, fill, border);
 				changed = true;
 			}
-			if (slots.enhanced != target.enhanced()) {
+			// Spec abilities never have enhancement slots; ignore any stale
+			// enhancement bit that arrived with an older build token.
+			boolean specPage = ClassSelectionPage.page(container) == ClassSelectionPage.Page.SPEC;
+			if (!specPage && slots.enhanced != target.enhanced()) {
 				highlightSlot(graphics, container, slots.enhancementSlot, fill, border);
 				changed = true;
 			}
