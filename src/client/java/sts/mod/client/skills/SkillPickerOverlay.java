@@ -573,7 +573,7 @@ public final class SkillPickerOverlay {
 				continue;
 			}
 			LevelIcon icon = levelIcon(stack);
-			if (icon != null && displayName.equals(icon.skill)) {
+			if (icon != null && sameAbilityName(displayName, icon.skill)) {
 				if (icon.level == 1) {
 					level1 = i;
 					lit1 = icon.lit;
@@ -583,10 +583,10 @@ public final class SkillPickerOverlay {
 				}
 			}
 			String hover = stack.getHoverName().getString().trim();
-			if (ability < 0 && displayName.equals(hover)) {
+			if (ability < 0 && sameAbilityName(displayName, hover)) {
 				ability = i;
 			}
-			if (enhancementName.equals(hover)) {
+			if (sameAbilityName(enhancementName, hover)) {
 				enhancement = i;
 				enhanced = enhanced(stack);
 			}
@@ -638,7 +638,7 @@ public final class SkillPickerOverlay {
 			}
 			if (page == ClassSelectionPage.Page.SKILLS) {
 				for (int i = 0; i < gameClass.skills().size(); i++) {
-					if (!gameClass.skills().get(i).displayName().equals(displayName)) {
+					if (!sameAbilityName(gameClass.skills().get(i).displayName(), displayName)) {
 						continue;
 					}
 					String key = ClassSelectionPage.pageKey(container);
@@ -671,7 +671,7 @@ public final class SkillPickerOverlay {
 						continue;
 					}
 					for (int i = 0; i < spec.specSkills().size(); i++) {
-						if (!spec.specSkills().get(i).displayName().equals(displayName)) {
+						if (!sameAbilityName(spec.specSkills().get(i).displayName(), displayName)) {
 							continue;
 						}
 						int row = i + 2;
@@ -780,6 +780,23 @@ public final class SkillPickerOverlay {
 		return skills.specName() == null || skills.specName().isEmpty()
 			? className
 			: className + " / " + capitalize(skills.specName());
+	}
+
+	private static String normalizeAbilityName(String value) {
+		if (value == null) {
+			return "";
+		}
+		return value
+			.replace('\u2018', '\'')
+			.replace('\u2019', '\'')
+			.replace('\u00a0', ' ')
+			.replaceAll("\\s+", " ")
+			.trim()
+			.toLowerCase(Locale.ROOT);
+	}
+
+	private static boolean sameAbilityName(String left, String right) {
+		return normalizeAbilityName(left).equals(normalizeAbilityName(right));
 	}
 
 	private static String capitalize(String value) {

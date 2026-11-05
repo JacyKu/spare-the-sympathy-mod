@@ -477,14 +477,14 @@ public final class ArmouryLoadoutReader {
 		}
 		java.util.Map<String, String> displayToId = new java.util.HashMap<>();
 		for (StsApiClient.Ability ability : gameClass.skills()) {
-			displayToId.putIfAbsent(ability.displayName(), ability.scoreboardId());
+			displayToId.putIfAbsent(normalizeAbilityName(ability.displayName()), ability.scoreboardId());
 		}
 		java.util.Set<String> specIds = new java.util.HashSet<>();
 		StsApiClient.Spec spec = findSpec(gameClass, specName);
 		if (spec != null) {
 			for (StsApiClient.Ability ability : spec.specSkills()) {
 				specIds.add(ability.scoreboardId());
-				displayToId.putIfAbsent(ability.displayName(), ability.scoreboardId());
+				displayToId.putIfAbsent(normalizeAbilityName(ability.displayName()), ability.scoreboardId());
 			}
 		}
 
@@ -499,7 +499,7 @@ public final class ArmouryLoadoutReader {
 			String displayName = matcher.group(1).trim();
 			int points = Integer.parseInt(matcher.group(2));
 			boolean enhanced = !matcher.group(3).isEmpty();
-			String id = displayToId.get(displayName);
+			String id = displayToId.get(normalizeAbilityName(displayName));
 			if (id == null) {
 				continue;
 			}
@@ -508,6 +508,22 @@ public final class ArmouryLoadoutReader {
 			}
 			(specIds.contains(id) ? specSkills : skills).add(new BuildTokenEncoder.Skill(id, points));
 		}
+	}
+
+	// Ability names in the API and in item lore can differ only by curly
+	// apostrophes or spacing (for example Tempest's Call). Normalize those
+	// before matching so new apostrophe-named skills export reliably.
+	static String normalizeAbilityName(String name) {
+		if (name == null) {
+			return "";
+		}
+		return name
+			.replace('\u2018', '\'')
+			.replace('\u2019', '\'')
+			.replace('\u00a0', ' ')
+			.replaceAll("\\s+", " ")
+			.trim()
+			.toLowerCase(Locale.ROOT);
 	}
 
 	private static StsApiClient.GameClass findClass(List<StsApiClient.GameClass> classes, String className) {

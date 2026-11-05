@@ -39,6 +39,18 @@ class ArmouryLoadoutReaderTest {
 	}
 
 	@Test
+	void normalizesApostrophesAndSpacingForAbilityNames() {
+		assertEquals(
+			ArmouryLoadoutReader.normalizeAbilityName("Tempest's Call"),
+			ArmouryLoadoutReader.normalizeAbilityName("Tempest\u2019s  Call")
+		);
+		assertEquals(
+			ArmouryLoadoutReader.normalizeAbilityName("Mountain's Soul"),
+			ArmouryLoadoutReader.normalizeAbilityName("Mountain\u2019s Soul")
+		);
+	}
+
+	@Test
 	void classifiesTheTooltipMasterworkMarkers() {
 		assertEquals(0, ArmouryLoadoutReader.masterworkLevelFromLines(List.of()));
 		assertEquals(0, ArmouryLoadoutReader.masterworkLevelFromLines(List.of("Primordial Flames", "Cloaked I")));
