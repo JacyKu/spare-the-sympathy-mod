@@ -19,6 +19,10 @@
 
 	"text.autoconfig.sparethesympathy.title": "Spare the Sympathy Config",
 	"text.autoconfig.sparethesympathy.category.default": "Settings",
+	"text.autoconfig.sparethesympathy.category.general": "General",
+	"text.autoconfig.sparethesympathy.category.armouryButtons": "Armoury Buttons",
+	"text.autoconfig.sparethesympathy.category.viewerButtons": "Viewer Buttons",
+	"text.autoconfig.sparethesympathy.category.skillPicker": "Skill Picker",
 	"text.autoconfig.sparethesympathy.option.siteUrl": "Site URL",
 	"text.autoconfig.sparethesympathy.option.siteUrl.@Tooltip": "Base URL of the STS site (no trailing slash). Defaults to https://sts.deepa.cat",
 
@@ -73,8 +77,22 @@
 	"text.autoconfig.sparethesympathy.option.viewExportY": "View Export Y offset",
 	"text.autoconfig.sparethesympathy.option.viewExportY.@Tooltip": "Vertical offset from the Export button's default spot. Ctrl+dragging the button in-game updates this.",
 
-	"text.autoconfig.sparethesympathy.option.buildStealerMessageEnabled": "Taunt the player (/buildstealer2000)",
-	"text.autoconfig.sparethesympathy.option.buildStealerMessageEnabled.@Tooltip": "/msg the player whose build you steal with /buildstealer2000. Only that alias sends it - plain /ps never does. Off by default.",
-	"text.autoconfig.sparethesympathy.option.buildStealerMessage": "Taunt message",
-	"text.autoconfig.sparethesympathy.option.buildStealerMessage.@Tooltip": "The message sent by /buildstealer2000. Default: just stole your build!"
+	"text.autoconfig.sparethesympathy.option.skillPickerEnabled": "Enable skill picker",
+	"text.autoconfig.sparethesympathy.option.skillPickerEnabled.@Tooltip": "Show the build-link input and skill/spec highlights on the Class Selection GUI.",
+	"text.autoconfig.sparethesympathy.option.skillPickerBorderOnly": "Border-only highlights",
+	"text.autoconfig.sparethesympathy.option.skillPickerBorderOnly.@Tooltip": "Draw thin 1px outlines around highlighted slots instead of full translucent overlays.",
+	"text.autoconfig.sparethesympathy.option.skillPickerLinkX": "Skill picker build link X",
+	"text.autoconfig.sparethesympathy.option.skillPickerLinkX.@Tooltip": "Horizontal screen position of the build-link input.",
+	"text.autoconfig.sparethesympathy.option.skillPickerLinkY": "Skill picker build link Y",
+	"text.autoconfig.sparethesympathy.option.skillPickerLinkY.@Tooltip": "Vertical screen position of the build-link input.",
+	"text.autoconfig.sparethesympathy.option.skillPickerRowX": "Skill picker list X",
+	"text.autoconfig.sparethesympathy.option.skillPickerRowX.@Tooltip": "Horizontal screen position of the skill status list.",
+	"text.autoconfig.sparethesympathy.option.skillPickerRowY": "Skill picker list Y",
+	"text.autoconfig.sparethesympathy.option.skillPickerRowY.@Tooltip": "Vertical screen position of the skill status list.",
+	"text.autoconfig.sparethesympathy.option.skillPickerHighlightColor": "Base skill highlight color",
+	"text.autoconfig.sparethesympathy.option.skillPickerHighlightColor.@Tooltip": "Hex color used for base skill slot highlights and mismatch list text (default #FFD24A).",
+	"text.autoconfig.sparethesympathy.option.skillPickerSpecHighlightColor": "Spec highlight color",
+	"text.autoconfig.sparethesympathy.option.skillPickerSpecHighlightColor.@Tooltip": "Hex color used for spec menu/spec card highlights and spec list text (default #FF6AD5).",
+	"text.autoconfig.sparethesympathy.option.skillPickerEnhancementHighlightColor": "Enhancement highlight color",
+	"text.autoconfig.sparethesympathy.option.skillPickerEnhancementHighlightColor.@Tooltip": "Hex color used for enhancement point highlights and mismatch list text (default #7CC4FF)."
 }

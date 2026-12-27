@@ -31,6 +31,7 @@ public final class StsApiClient {
 	// Generous: `next dev` compiles routes on demand, so the first request to
 	// a fresh dev server can take a while.
 	private static final int READ_TIMEOUT_MS = 30_000;
+	private static final int TEXTURE_UPLOAD_READ_TIMEOUT_MS = 180_000;
 
 	private StsApiClient() {
 	}
@@ -76,6 +77,72 @@ public final class StsApiClient {
 
 	/** Result of asking for a pending link. */
 	public record LinkRequest(String url, String code) {
+	}
+
+	/** Result of uploading a texture dump. */
+	public record TextureUploadResult(int version, int entries, int tokens, int gifs) {
+	}
+
+	/**
+	 * Checks that this linked account may upload item textures. Called before
+	 * dumping so unauthorized users are rejected immediately rather than after
+	 * rendering the whole sheet. Throws an IOException with the server's error
+	 * body (e.g. "not linked", "invalid device token", "moderator only").
+	 */
+	public static void checkTextureUpload(String uuid) throws IOException {
+		HttpURLConnection connection = (HttpURLConnection) new URL(siteUrl() + "/api/v2/mod/item-textures").openConnection();
+		connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+		connection.setReadTimeout(READ_TIMEOUT_MS);
+		connection.setRequestMethod("GET");
+		connection.setInstanceFollowRedirects(false);
+		connection.setRequestProperty("User-Agent", USER_AGENT);
+		connection.setRequestProperty("Accept", "application/json");
+		connection.setRequestProperty("X-Sts-Uuid", uuid);
+		connection.setRequestProperty("X-Sts-Device-Token", ModIdentity.deviceToken());
+		int status = connection.getResponseCode();
+		InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+		String response = stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+		connection.disconnect();
+		if (status < 200 || status >= 300) {
+			throw new IOException("HTTP " + status + " from GET /api/v2/mod/item-textures" + (response.isEmpty() ? "" : ": " + response));
+		}
+	}
+
+	/**
+	 * Uploads a ZIP containing a texture dump (manifest + both sheet PNGs) to
+	 * the moderator-only site endpoint. Authentication uses the per-install
+	 * device token in headers so a UUID alone cannot impersonate the uploader.
+	 */
+	public static TextureUploadResult uploadTextureDump(String uuid, byte[] zipBytes) throws IOException {
+		HttpURLConnection connection = (HttpURLConnection) new URL(siteUrl() + "/api/v2/mod/item-textures").openConnection();
+		connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+		connection.setReadTimeout(TEXTURE_UPLOAD_READ_TIMEOUT_MS);
+		connection.setRequestMethod("POST");
+		connection.setInstanceFollowRedirects(false);
+		connection.setRequestProperty("User-Agent", USER_AGENT);
+		connection.setRequestProperty("Accept", "application/json");
+		connection.setRequestProperty("Content-Type", "application/zip");
+		connection.setRequestProperty("X-Sts-Uuid", uuid);
+		connection.setRequestProperty("X-Sts-Device-Token", ModIdentity.deviceToken());
+		connection.setFixedLengthStreamingMode(zipBytes.length);
+		connection.setDoOutput(true);
+		try (OutputStream out = connection.getOutputStream()) {
+			out.write(zipBytes);
+		}
+		int status = connection.getResponseCode();
+		InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+		String response = stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+		connection.disconnect();
+		if (status < 200 || status >= 300) {
+			throw new IOException("HTTP " + status + " from POST /api/v2/mod/item-textures" + (response.isEmpty() ? "" : ": " + response));
+		}
+		JsonObject json = JsonParser.parseString(response).getAsJsonObject();
+		return new TextureUploadResult(
+			json.has("version") ? json.get("version").getAsInt() : 0,
+			json.has("entries") ? json.get("entries").getAsInt() : 0,
+			json.has("tokens") ? json.get("tokens").getAsInt() : 0,
+			json.has("gifs") ? json.get("gifs").getAsInt() : 0
+		);
 	}
 
 	/** Requests a pending-link code for the given Minecraft UUID. */

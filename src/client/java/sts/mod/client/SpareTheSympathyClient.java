@@ -42,7 +42,5 @@ public class SpareTheSympathyClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ViewedPlayersTracker.onClientTick());
 		// Build-link skill helper on the editable Class Selection GUI page.
 		ClientTickEvents.END_CLIENT_TICK.register(SkillPickerOverlay::tick);
-		// Sends the optional /buildstealer2000 taunt once its delay passes.
-		ClientTickEvents.END_CLIENT_TICK.register(client -> BuildStealerCommand.onClientTick());
 	}
 }

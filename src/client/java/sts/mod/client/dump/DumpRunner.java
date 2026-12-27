@@ -47,12 +47,14 @@ public final class DumpRunner {
 		final Path outputDir;
 		final List<MonumentaItemDefinition> items;
 		final Consumer<Component> feedback;
+		final Runnable onComplete;
 		final List<RenderedItem> rendered = new ArrayList<>();
 
-		PendingDump(Path outputDir, List<MonumentaItemDefinition> items, Consumer<Component> feedback) {
+		PendingDump(Path outputDir, List<MonumentaItemDefinition> items, Consumer<Component> feedback, Runnable onComplete) {
 			this.outputDir = outputDir;
 			this.items = items;
 			this.feedback = feedback;
+			this.onComplete = onComplete;
 		}
 	}
 
@@ -89,6 +91,10 @@ public final class DumpRunner {
 	}
 
 	public static void start(Minecraft minecraft, Path outputDir, Consumer<Component> feedback) {
+		start(minecraft, outputDir, feedback, null);
+	}
+
+	public static void start(Minecraft minecraft, Path outputDir, Consumer<Component> feedback, Runnable onComplete) {
 		Path resolved = outputDir.toAbsolutePath();
 		feedback.accept(Component.literal("Fetching Monumenta items API..."));
 		FETCH_EXECUTOR.submit(() -> {
@@ -99,7 +105,7 @@ public final class DumpRunner {
 					return;
 				}
 				minecraft.execute(() -> {
-					PENDING = new PendingDump(resolved, items, feedback);
+					PENDING = new PendingDump(resolved, items, feedback, onComplete);
 					feedback.accept(Component.literal("Rendering " + items.size() + " Monumenta item icons..."));
 				});
 			} catch (Throwable throwable) {
@@ -296,6 +302,14 @@ public final class DumpRunner {
 			TextureSheetsWriter.write(pending.outputDir, pending.rendered);
 			long animated = pending.rendered.stream().filter(RenderedItem::animated).count();
 			feedback.accept(Component.literal("Dump complete: " + pending.rendered.size() + " items (" + animated + " animated) written to " + pending.outputDir));
+			if (pending.onComplete != null) {
+				try {
+					pending.onComplete.run();
+				} catch (Throwable throwable) {
+					feedback.accept(Component.literal("Texture upload could not start: " + throwable));
+					SpareTheSympathy.LOGGER.error("Failed to start texture upload", throwable);
+				}
+			}
 		} catch (Throwable throwable) {
 			feedback.accept(Component.literal("Dump failed while writing: " + throwable));
 			SpareTheSympathy.LOGGER.error("Failed to write spritesheet outputs", throwable);

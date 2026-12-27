@@ -41,7 +41,7 @@ class CommandTreeTest {
 
 		CommandNode<FabricClientCommandSource> sts = dispatcher.getRoot().getChild("sts");
 		assertTrue(sts != null, "/sts root registered");
-		for (String name : new String[] { "dump", "help", "link", "upload_item", "export_build", "upload_build", "config" }) {
+		for (String name : new String[] { "dump", "help", "link", "upload_item", "upload_textures", "export_build", "upload_build", "config" }) {
 			assertTrue(sts.getChild(name) != null, "/sts " + name + " registered");
 		}
 	}

@@ -7,6 +7,7 @@ import sts.mod.api.StsConfig;
 
 @Config(name = "sparethesympathy")
 public class StsModConfig implements ConfigData {
+	@ConfigEntry.Category("general")
 	@ConfigEntry.Gui.Tooltip
 	public String siteUrl = StsConfig.DEFAULT_SITE_URL;
 
@@ -15,29 +16,38 @@ public class StsModConfig implements ConfigData {
 	// in-game writes its offsets back here, so the config screen always shows
 	// the current position.
 
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	public boolean exportOnLeft = false;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int exportX = 0;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int exportY = 0;
 
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	public boolean saveOnLeft = false;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int saveX = 0;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int saveY = 26;
 
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	public boolean linkOnLeft = false;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int linkX = 0;
+	@ConfigEntry.Category("armouryButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int linkY = 52;
@@ -46,44 +56,56 @@ public class StsModConfig implements ConfigData {
 	// anchor; x/y are offsets from it. Ctrl+dragging a button in-game writes
 	// its offsets back here.
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewStatsX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewStatsY = 0;
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewAbilitiesX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewAbilitiesY = 0;
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewCharmsX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewCharmsY = 0;
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewNextX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewNextY = 0;
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewUploadX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewUploadY = 0;
 
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewExportX = 0;
+	@ConfigEntry.Category("viewerButtons")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int viewExportY = 0;
@@ -92,30 +114,37 @@ public class StsModConfig implements ConfigData {
 	// skill buttons shown while the Class Selection GUI is open. Positions are
 	// absolute scaled-screen coordinates.
 
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	public boolean skillPickerEnabled = true;
+	@ConfigEntry.Category("skillPicker")
+	@ConfigEntry.Gui.Tooltip
+	public boolean skillPickerBorderOnly = false;
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int skillPickerLinkX = 6;
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int skillPickerLinkY = 6;
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int skillPickerRowX = 6;
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	@ConfigEntry.BoundedDiscrete(min = -400, max = 400)
 	public int skillPickerRowY = 30;
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
 	public String skillPickerHighlightColor = "#FFD24A";
-
-	// /buildstealer2000: optionally /msg the player the alias was used on.
-	// Only the alias triggers this - plain /ps never does.
-
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
-	public boolean buildStealerMessageEnabled = false;
+	public String skillPickerSpecHighlightColor = "#FF6AD5";
+	@ConfigEntry.Category("skillPicker")
 	@ConfigEntry.Gui.Tooltip
-	public String buildStealerMessage = StsConfig.DEFAULT_BUILD_STEALER_MESSAGE;
+	public String skillPickerEnhancementHighlightColor = "#7CC4FF";
 
 	@Override
 	public void validatePostLoad() throws ValidationException {
@@ -142,6 +171,5 @@ public class StsModConfig implements ConfigData {
 		this.skillPickerLinkY = StsConfig.clampOffset(this.skillPickerLinkY);
 		this.skillPickerRowX = StsConfig.clampOffset(this.skillPickerRowX);
 		this.skillPickerRowY = StsConfig.clampOffset(this.skillPickerRowY);
-		this.buildStealerMessage = StsConfig.normalizeBuildStealerMessage(this.buildStealerMessage);
 	}
 }

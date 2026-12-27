@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.network.chat.Component;
-import sts.mod.api.StsConfig;
 import sts.mod.client.view.ViewedPlayers;
 
 /**
@@ -20,14 +19,6 @@ import sts.mod.client.view.ViewedPlayers;
  * picks the build up from there.
  */
 public final class BuildStealerCommand {
-	// Optional taunt: only this alias schedules it, and only once enabled in
-	// the config. Sent a second after /ps so both commands don't hit the
-	// server in the same tick.
-	private static final int TAUNT_DELAY_TICKS = 20;
-	private static String tauntTarget;
-	private static String tauntText;
-	private static int tauntTicks;
-
 	private BuildStealerCommand() {
 	}
 
@@ -77,40 +68,9 @@ public final class BuildStealerCommand {
 		// Now run the real /ps so its GUI opens (the mixin captures this one
 		// too, which is harmless - the pending target is the same).
 		mc.player.connection.sendCommand("ps " + player);
-		// The taunt is an explicit /buildstealer2000 feature: plain /ps never
-		// reaches this code.
-		if (StsConfig.buildStealerMessageEnabled()) {
-			scheduleTaunt(player, StsConfig.buildStealerMessage());
-		}
 		source.sendFeedback(
 			Component.literal("Opening /ps " + player + "...").withStyle(ChatFormatting.GRAY)
 		);
-	}
-
-	/** Queues the /msg taunt; {@link #onClientTick()} sends it after the delay. */
-	private static void scheduleTaunt(String player, String message) {
-		tauntTarget = player;
-		tauntText = message;
-		tauntTicks = TAUNT_DELAY_TICKS;
-	}
-
-	/** Called every client tick: sends a scheduled taunt once its delay passes. */
-	public static void onClientTick() {
-		if (tauntTarget == null) {
-			return;
-		}
-		if (tauntTicks > 0) {
-			tauntTicks--;
-			return;
-		}
-		String target = tauntTarget;
-		String text = tauntText;
-		tauntTarget = null;
-		tauntText = null;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && mc.player.connection != null) {
-			mc.player.connection.sendCommand("msg " + target + " " + text);
-		}
 	}
 
 	private static void showUsage(FabricClientCommandSource source) {

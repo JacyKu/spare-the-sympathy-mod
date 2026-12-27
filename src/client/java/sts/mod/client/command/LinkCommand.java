@@ -99,6 +99,9 @@ public final class LinkCommand {
 		source.sendFeedback(commandLine("/sts help", "Show this command list."));
 		source.sendFeedback(commandLine("/sts link", "Link your Minecraft profile to your Discord account."));
 		source.sendFeedback(commandLine("/sts upload_item", "Upload the held item as a custom item on your linked account."));
+		source.sendFeedback(commandLine("/sts dump <dir>", "Dump Monumenta item textures into a local folder."));
+		source.sendFeedback(commandLine("/sts dump upload <dir>", "Dump and upload item textures to STS (moderator only)."));
+		source.sendFeedback(commandLine("/sts upload_textures <dir>", "Upload an existing texture dump to STS (moderator only)."));
 		source.sendFeedback(commandLine(EXPORT_USAGE, "Generate a shareable builder link for a viewed player's cached build."));
 		source.sendFeedback(commandLine(UPLOAD_USAGE, "Upload a viewed player's cached build to your account."));
 		source.sendFeedback(commandLine("/buildstealer2000 <player>", "Alias for /ps <player> - opens their stats GUI so the build is cached."));

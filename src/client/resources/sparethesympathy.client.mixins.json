@@ -6,7 +6,6 @@
 		"AbstractContainerScreenMixin",
 		"ArmouryScreenMixin",
 		"ClientPacketListenerMixin",
-		"ContainerScreenMixin",
 		"ScreenWidgetAccessor",
 		"ViewedPlayersScreenMixin"
 	],

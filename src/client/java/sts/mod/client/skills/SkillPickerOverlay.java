@@ -13,6 +13,7 @@ import java.util.concurrent.CompletionException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -45,6 +46,18 @@ public final class SkillPickerOverlay {
 	private static final int LINK_WIDTH = 170;
 	private static final int LINK_HEIGHT = 20;
 	private static final int LOAD_WIDTH = 40;
+	// The class cards are always in these menu slots on the class overview
+	// (even when a resource pack changes their item names or display glyphs).
+	private static final Map<String, Integer> CLASS_CARD_SLOTS = Map.of(
+		"alchemist", 19,
+		"cleric", 21,
+		"mage", 23,
+		"rogue", 25,
+		"scout", 28,
+		"shaman", 30,
+		"warlock", 32,
+		"warrior", 34
+	);
 
 	private static Screen screen;
 	private static Screen seenScreen;
@@ -167,10 +180,17 @@ public final class SkillPickerOverlay {
 			return;
 		}
 		Screen current = mc.screen;
+		boolean continuingSelection = current != seenScreen
+			&& seenScreen != null
+			&& ClassSelectionPage.isClassSelection(seenScreen)
+			&& current != null
+			&& ClassSelectionPage.isClassSelection(current);
 		if (current != seenScreen) {
 			seenScreen = current;
-			readOnlyScreen = null;
-			firstPage = null;
+			if (!continuingSelection) {
+				readOnlyScreen = null;
+				firstPage = null;
+			}
 		}
 		if (ClassSelectionPage.isClassSelection(current) && firstPage == null) {
 			ClassSelectionPage.Page observed = ClassSelectionPage.page(current);
@@ -196,7 +216,15 @@ public final class SkillPickerOverlay {
 			return;
 		}
 		if (current != screen) {
-			detach();
+			boolean keepBuild = screen != null
+				&& ClassSelectionPage.isClassSelection(screen)
+				&& current != null
+				&& ClassSelectionPage.isClassSelection(current);
+			if (keepBuild) {
+				detachKeepBuild();
+			} else {
+				detach();
+			}
 			attach(current);
 		} else if (linkInput == null || !current.children().contains(linkInput)) {
 			clearWidgets();
@@ -216,23 +244,45 @@ public final class SkillPickerOverlay {
 		}
 		ContainerScreen container = (ContainerScreen) mc.screen;
 		ClassSelectionPage.Page page = ClassSelectionPage.page(container);
+		int baseColor = parseColor(StsConfig.skillPickerHighlightColor());
+		int specColor = parseColor(StsConfig.skillPickerSpecHighlightColor());
+		int enhancementColor = parseColor(StsConfig.skillPickerEnhancementHighlightColor());
+		int baseFill = (baseColor & 0x00FFFFFF) | 0x88000000;
+		int specFill = (specColor & 0x00FFFFFF) | 0x88000000;
+		int enhancementFill = (enhancementColor & 0x00FFFFFF) | 0x88000000;
+		boolean classPage = page == ClassSelectionPage.Page.CLASS
+			|| (page == ClassSelectionPage.Page.OTHER && ClassSelectionPage.isClassPage(container));
+		if (classPage) {
+			graphics.flush();
+			RenderSystem.disableDepthTest();
+			try {
+				drawClassPage(graphics, mc, container, baseFill, baseColor);
+			} finally {
+				graphics.flush();
+				RenderSystem.enableDepthTest();
+			}
+			return;
+		}
 		Map<String, SkillTarget> targets = buildTargets(container, page);
 		if (targets.isEmpty()) {
 			clearTextBounds();
 			return;
 		}
+		boolean specPage = page == ClassSelectionPage.Page.SPEC;
+		int color = specPage ? specColor : baseColor;
+		int fill = specPage ? specFill : baseFill;
 		boolean matches = matchesPage(container, page);
-		int color = parseColor(StsConfig.skillPickerHighlightColor());
-		int fill = (color & 0x00FFFFFF) | 0x88000000;
 		graphics.flush();
 		RenderSystem.disableDepthTest();
 		try {
-			drawHighlights(graphics, container, targets, matches, fill, color);
+			drawHighlights(graphics, container, targets, matches, fill, color, enhancementFill);
 			// Flush the slot overlays before drawing the font layer; both use
 			// different render types and this keeps the highlight quads from
 			// being ordered behind the text/item buffers.
 			graphics.flush();
-			drawTextList(graphics, mc, container, targets, color);
+			drawSpecCardHighlights(graphics, container, specFill, specColor);
+			graphics.flush();
+			drawTextList(graphics, mc, container, targets, baseColor, specColor, enhancementColor);
 		} finally {
 			graphics.flush();
 			RenderSystem.enableDepthTest();
@@ -245,7 +295,11 @@ public final class SkillPickerOverlay {
 			return false;
 		}
 		ClassSelectionPage.Page page = ClassSelectionPage.page(current);
-		if (page != ClassSelectionPage.Page.SKILLS && page != ClassSelectionPage.Page.SPEC) {
+		boolean classPage = page == ClassSelectionPage.Page.CLASS
+			|| (page == ClassSelectionPage.Page.OTHER && ClassSelectionPage.isClassPage(current));
+		if (page != ClassSelectionPage.Page.SKILLS
+			&& page != ClassSelectionPage.Page.SPEC
+			&& !classPage) {
 			return false;
 		}
 		boolean readOnlyView = current == readOnlyScreen;
@@ -278,10 +332,10 @@ public final class SkillPickerOverlay {
 		Minecraft mc = Minecraft.getInstance();
 		int linkX = StsConfig.skillPickerLinkX();
 		int linkY = StsConfig.skillPickerLinkY();
-		linkInput = new LinkEditBox(mc.font, linkX, linkY, LINK_WIDTH, LINK_HEIGHT, Component.literal("Build link"));
+		linkInput = new LinkEditBox(mc.font, linkX, linkY, LINK_WIDTH, LINK_HEIGHT, Component.literal("Build ID or link"));
 		linkInput.setMaxLength(2048);
 		linkInput.setValue(linkValue);
-		linkInput.setHint(Component.literal("Build link or token"));
+		linkInput.setHint(Component.literal("Build ID or STS link"));
 		linkInput.setResponder(value -> linkValue = value);
 		access.sparethesympathy$addWidget(linkInput);
 
@@ -289,7 +343,7 @@ public final class SkillPickerOverlay {
 			.bounds(linkX + LINK_WIDTH + 4, linkY, LOAD_WIDTH, LINK_HEIGHT)
 			.build();
 		loadButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-			Component.literal("Load a build link or v1_ token")
+			Component.literal("Load a build ID or STS build link")
 		));
 		access.sparethesympathy$addWidget(loadButton);
 	}
@@ -300,6 +354,15 @@ public final class SkillPickerOverlay {
 		payload = null;
 		loading = false;
 		linkValue = "";
+		dragging = false;
+		draggingText = false;
+		clearTextBounds();
+	}
+
+	/** Removes the widgets when switching between Class Selection GUI pages while keeping the loaded build. */
+	private static void detachKeepBuild() {
+		clearWidgets();
+		screen = null;
 		dragging = false;
 		draggingText = false;
 		clearTextBounds();
@@ -337,7 +400,7 @@ public final class SkillPickerOverlay {
 		}
 		String value = linkInput.getValue().trim();
 		if (value.isEmpty()) {
-			message("Paste a build link first.", ChatFormatting.YELLOW);
+			message("Paste a build ID or STS build link first.", ChatFormatting.YELLOW);
 			return;
 		}
 		linkValue = value;
@@ -387,6 +450,110 @@ public final class SkillPickerOverlay {
 				ChatFormatting.GREEN
 			);
 		}));
+	}
+
+	private static void drawClassPage(GuiGraphics graphics, Minecraft mc, ContainerScreen container,
+		int fill, int border) {
+		if (payload == null) {
+			clearTextBounds();
+			return;
+		}
+		String className = payload.className() == null ? "" : payload.className().trim();
+		String specName = payload.specName() == null ? "" : payload.specName().trim();
+		if (!className.isEmpty()) {
+			for (int slot : findClassCardSlots(container, className)) {
+				highlightSlot(graphics, container, slot, fill, border);
+			}
+		}
+		List<String> lines = new ArrayList<>();
+		if (!className.isEmpty()) {
+			lines.add("Class: " + className + (specName.isEmpty() ? "" : " / Spec: " + specName));
+		}
+		graphics.flush();
+		drawTextLines(graphics, mc, lines, border);
+	}
+
+	private static void drawSpecCardHighlights(GuiGraphics graphics, ContainerScreen container,
+		int fill, int border) {
+		if (payload == null || payload.specName() == null || payload.specName().isBlank()) {
+			return;
+		}
+		for (int slot : findSpecCardSlots(container, payload.specName().trim())) {
+			highlightSlot(graphics, container, slot, fill, border);
+		}
+	}
+
+	private static List<Integer> findClassCardSlots(ContainerScreen container, String className) {
+		List<Integer> slots = findCardSlots(container, className);
+		if (!slots.isEmpty()) {
+			return slots;
+		}
+		Integer fallback = CLASS_CARD_SLOTS.get(normalizeCardName(className));
+		return fallback == null ? slots : List.of(fallback);
+	}
+
+	private static List<Integer> findSpecCardSlots(ContainerScreen container, String specName) {
+		List<Integer> slots = findCardSlots(container, specName);
+		if (!slots.isEmpty() || payload == null || payload.className() == null) {
+			return slots;
+		}
+		for (StsApiClient.GameClass gameClass : catalog) {
+			if (!sameAbilityName(gameClass.className(), payload.className())) {
+				continue;
+			}
+			for (int i = 0; i < gameClass.specs().size(); i++) {
+				if (payload.specName() != null && sameAbilityName(gameClass.specs().get(i).specName(), payload.specName())) {
+					if (i == 0) return List.of(47);
+					if (i == 1) return List.of(51);
+				}
+			}
+		}
+		return slots;
+	}
+
+	/** Finds class/spec cards (slots 18+) whose hover name matches the target build. */
+	private static List<Integer> findCardSlots(ContainerScreen container, String name) {
+		List<Integer> result = new ArrayList<>();
+		if (name == null || name.isBlank() || container.getMenu() == null) {
+			return result;
+		}
+		String wanted = normalizeCardName(name);
+		if (wanted.isEmpty()) {
+			return result;
+		}
+		AbstractContainerMenu menu = container.getMenu();
+		for (int i = 18; i < menu.slots.size(); i++) {
+			ItemStack stack = menu.getSlot(i).getItem();
+			if (stack.isEmpty()) {
+				continue;
+			}
+			String hover = normalizeCardName(stack.getHoverName().getString());
+			if (!hover.isEmpty() && (hover.equals(wanted) || hover.contains(wanted) || wanted.contains(hover))) {
+				result.add(i);
+			}
+		}
+		return result;
+	}
+
+	private static void drawTextLines(GuiGraphics graphics, Minecraft mc, List<String> lines, int highlightColor) {
+		int x = draggingText ? textDragX : StsConfig.skillPickerRowX();
+		int y = draggingText ? textDragY : StsConfig.skillPickerRowY();
+		int startX = x;
+		int startY = y;
+		int lineHeight = mc.font.lineHeight + 2;
+		int maxWidth = 0;
+		int drawn = 0;
+		int color = 0xFF000000 | (highlightColor & 0x00FFFFFF);
+		for (String line : lines) {
+			maxWidth = Math.max(maxWidth, mc.font.width(line));
+			graphics.drawString(mc.font, line, x, y, color, true);
+			y += lineHeight;
+			drawn++;
+		}
+		textX = startX;
+		textY = startY;
+		textWidth = drawn == 0 ? 0 : maxWidth;
+		textHeight = drawn * lineHeight;
 	}
 
 	private static Map<String, SkillTarget> buildTargets(ContainerScreen container, ClassSelectionPage.Page page) {
@@ -441,7 +608,8 @@ public final class SkillPickerOverlay {
 	}
 
 	private static void drawHighlights(GuiGraphics graphics, ContainerScreen container,
-		Map<String, SkillTarget> targets, boolean matches, int fill, int border) {
+		Map<String, SkillTarget> targets, boolean matches, int fill, int border, int enhancementFill) {
+		boolean specPage = ClassSelectionPage.page(container) == ClassSelectionPage.Page.SPEC;
 		for (Map.Entry<String, SkillTarget> entry : targets.entrySet()) {
 			SkillTarget target = entry.getValue();
 			if (!matches && target.points() == 0) {
@@ -453,29 +621,23 @@ public final class SkillPickerOverlay {
 			if (slots == null) {
 				continue;
 			}
-			boolean changed = false;
 			if (target.points() > slots.currentLevel) {
-				for (int level = slots.currentLevel + 1; level <= target.points(); level++) {
-					highlightSlot(graphics, container, level == 1 ? slots.level1Slot : slots.level2Slot, fill, border);
-				}
-				changed = true;
-			} else if (target.points() < slots.currentLevel) {
-				int slot = target.points() == 0 ? slots.abilitySlot
-					: target.points() == 1 ? slots.level1Slot : slots.level2Slot;
+				// Clicking level 2 also applies level 1, so only the highest
+				// needed clickable level is highlighted.
+				int slot = target.points() >= 2 ? slots.level2Slot : slots.level1Slot;
 				highlightSlot(graphics, container, slot, fill, border);
-				changed = true;
+			} else if (target.points() < slots.currentLevel) {
+				// Clicking a level sets that level directly. Never highlight
+				// the base ability icon (removing a skill entirely would need
+				// it, but that is deliberately left unhighlighted).
+				if (target.points() == 1) {
+					highlightSlot(graphics, container, slots.level1Slot, fill, border);
+				}
 			}
 			// Spec abilities never have enhancement slots; ignore any stale
 			// enhancement bit that arrived with an older build token.
-			boolean specPage = ClassSelectionPage.page(container) == ClassSelectionPage.Page.SPEC;
 			if (!specPage && slots.enhanced != target.enhanced()) {
-				highlightSlot(graphics, container, slots.enhancementSlot, fill, border);
-				changed = true;
-			}
-			if (changed) {
-				// Also outline the skill's own icon so the whole row is easy
-				// to spot, not just the small level pane.
-				highlightSlot(graphics, container, slots.abilitySlot, fill, border);
+				highlightSlot(graphics, container, slots.enhancementSlot, enhancementFill, border);
 			}
 		}
 	}
@@ -487,15 +649,18 @@ public final class SkillPickerOverlay {
 		Slot slot = container.getMenu().getSlot(index);
 		int x = container.leftPos + slot.x - 1;
 		int y = container.topPos + slot.y - 1;
-		graphics.fill(x, y, x + 18, y + 18, fill);
-		graphics.fill(x, y, x + 18, y + 2, border);
-		graphics.fill(x, y + 16, x + 18, y + 18, border);
-		graphics.fill(x, y, x + 2, y + 18, border);
-		graphics.fill(x + 16, y, x + 18, y + 18, border);
+		if (StsConfig.skillPickerBorderOnly()) {
+			graphics.fill(RenderType.guiOverlay(), x, y, x + 18, y + 1, border);
+			graphics.fill(RenderType.guiOverlay(), x, y + 17, x + 18, y + 18, border);
+			graphics.fill(RenderType.guiOverlay(), x, y, x + 1, y + 18, border);
+			graphics.fill(RenderType.guiOverlay(), x + 17, y, x + 18, y + 18, border);
+		} else {
+			graphics.fill(RenderType.guiOverlay(), x, y, x + 18, y + 18, fill);
+		}
 	}
 
 	private static void drawTextList(GuiGraphics graphics, Minecraft mc, ContainerScreen container,
-		Map<String, SkillTarget> targets, int highlightColor) {
+		Map<String, SkillTarget> targets, int baseColor, int specColor, int enhancementColor) {
 		int x = draggingText ? textDragX : StsConfig.skillPickerRowX();
 		int y = draggingText ? textDragY : StsConfig.skillPickerRowY();
 		int startX = x;
@@ -503,7 +668,10 @@ public final class SkillPickerOverlay {
 		int lineHeight = mc.font.lineHeight + 2;
 		int maxWidth = 0;
 		int lines = 0;
-		int mismatchColor = 0xFF000000 | (highlightColor & 0x00FFFFFF);
+		boolean specPage = ClassSelectionPage.page(container) == ClassSelectionPage.Page.SPEC;
+		int pageColor = specPage ? specColor : baseColor;
+		int mismatchColor = 0xFF000000 | (pageColor & 0x00FFFFFF);
+		int enhancementMismatchColor = 0xFF000000 | (enhancementColor & 0x00FFFFFF);
 		for (Map.Entry<String, SkillTarget> entry : targets.entrySet()) {
 			SkillSlots slots = findSlots(container, entry.getKey());
 			int current = slots == null ? 0 : slots.currentLevel;
@@ -513,13 +681,14 @@ public final class SkillPickerOverlay {
 				continue;
 			}
 			boolean match = current == target.points() && currentEnhanced == target.enhanced();
-			String label = entry.getKey() + " " + target.points() + (target.enhanced() ? "+" : "")
+			boolean enhancementMismatch = !specPage && currentEnhanced != target.enhanced();
+			String label = entry.getKey() + " " + target.points() + (target.enhanced() ? "*" : "")
 				+ (current > 0 ? " [x]" : " [ ]");
 			if (!match) {
 				label += " (" + current + (currentEnhanced ? "E" : "") + ")";
 			}
 			maxWidth = Math.max(maxWidth, mc.font.width(label));
-			graphics.drawString(mc.font, label, x, y, match ? 0xFF7EE787 : mismatchColor, true);
+			graphics.drawString(mc.font, label, x, y, match ? 0xFF7EE787 : enhancementMismatch ? enhancementMismatchColor : mismatchColor, true);
 			y += lineHeight;
 			lines++;
 		}
@@ -800,6 +969,18 @@ public final class SkillPickerOverlay {
 
 	private static boolean sameAbilityName(String left, String right) {
 		return normalizeAbilityName(left).equals(normalizeAbilityName(right));
+	}
+
+	/**
+	 * Normalization for class/spec card names: resource packs sometimes add
+	 * decorative glyphs or symbols around the plain card name, so only ASCII
+	 * letters/digits/spaces are compared.
+	 */
+	private static String normalizeCardName(String value) {
+		return normalizeAbilityName(value)
+			.replaceAll("[^a-z0-9 ]", " ")
+			.replaceAll("\\s+", " ")
+			.trim();
 	}
 
 	private static String capitalize(String value) {
