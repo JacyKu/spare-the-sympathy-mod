@@ -245,6 +245,49 @@ public final class StsApiClient {
 		return new UploadResult(readStringArray(json, "created"), skipped);
 	}
 
+	// ---------- runestone codex uploads ----------
+
+	/** A Runestone deck saved into the linked account's My Decks. */
+	public record SavedDeck(String id, String name, String url, int cardCount) {
+	}
+
+	/** Uploads a deck from the Runestone Codex into My Decks. */
+	public static SavedDeck uploadDeck(String uuid, String name, JsonObject deck, boolean standardRules) throws IOException {
+		JsonObject body = new JsonObject();
+		body.addProperty("uuid", uuid);
+		body.addProperty("deviceToken", ModIdentity.deviceToken());
+		body.addProperty("name", name);
+		body.add("deck", deck);
+		body.addProperty("standardRules", standardRules);
+		JsonObject json = JsonParser.parseString(post("/api/v2/mod/decks", body)).getAsJsonObject();
+		if (!json.has("deck") || !json.get("deck").isJsonObject()) {
+			throw new IOException("Server did not return the saved deck");
+		}
+		JsonObject saved = json.getAsJsonObject("deck");
+		String id = saved.has("id") && !saved.get("id").isJsonNull() ? saved.get("id").getAsString() : "";
+		String savedName = saved.has("name") && !saved.get("name").isJsonNull() ? saved.get("name").getAsString() : name;
+		String url = saved.has("url") && !saved.get("url").isJsonNull() ? saved.get("url").getAsString() : "";
+		int cardCount = saved.has("cardCount") && saved.get("cardCount").isJsonPrimitive() ? saved.get("cardCount").getAsInt() : 0;
+		return new SavedDeck(id, savedName, url, cardCount);
+	}
+
+	/** Replaces the linked account's owned card checklist from Card Storage. */
+	public static int uploadOwnedCards(String uuid, List<Integer> cardIds) throws IOException {
+		JsonObject body = new JsonObject();
+		body.addProperty("uuid", uuid);
+		body.addProperty("deviceToken", ModIdentity.deviceToken());
+		JsonArray ids = new JsonArray();
+		for (int id : cardIds) {
+			ids.add(id);
+		}
+		body.add("cardIds", ids);
+		JsonObject json = JsonParser.parseString(post("/api/v2/mod/owned-cards", body)).getAsJsonObject();
+		if (json.has("count") && json.get("count").isJsonPrimitive()) {
+			return json.get("count").getAsInt();
+		}
+		return cardIds.size();
+	}
+
 	private static List<String> readStringArray(JsonObject json, String key) {
 		List<String> values = new ArrayList<>();
 		if (json.has(key) && json.get(key).isJsonArray()) {

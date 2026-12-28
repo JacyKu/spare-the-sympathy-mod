@@ -12,6 +12,7 @@ import sts.mod.client.command.ConfigCommand;
 import sts.mod.client.command.BuildStealerCommand;
 import sts.mod.client.command.DumpCommand;
 import sts.mod.client.command.LinkCommand;
+import sts.mod.client.deck.RunestoneDeckButton;
 import sts.mod.client.dump.DumpRunner;
 import sts.mod.client.sign.SignLinkHandler;
 import sts.mod.client.skills.SkillPickerOverlay;
@@ -31,6 +32,7 @@ public class SpareTheSympathyClient implements ClientModInitializer {
 		LinkCommand.register();
 		BuildStealerCommand.register();
 		ConfigCommand.register();
+		RunestoneDeckButton.register();
 		// Signs formatted as [STS] / <build id> post their link to chat when clicked.
 		SignLinkHandler.register();
 		HudRenderCallback.EVENT.register((graphics, tickDelta) -> DumpRunner.onHudRender());
