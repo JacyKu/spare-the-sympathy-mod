@@ -127,9 +127,51 @@ public final class ArmouryLoadoutReader {
 		return false;
 	}
 
+	// isOverviewPage() can build item tooltips, which is far too expensive to
+	// run on every tick / rendered frame. Cache the page result per screen and
+	// slot layout so it is only re-evaluated when the menu contents change.
+	private static Screen cachedScreen;
+	private static AbstractContainerMenu cachedMenu;
+	private static int cachedLayoutSignature;
+	private static boolean cachedLoadoutView;
+
 	/** The loadout view specifically (the loadout is open for editing). */
 	public static boolean isLoadoutView(Screen screen) {
-		return isArmouryScreen(screen) && !isOverviewPage(screen);
+		if (!isArmouryScreen(screen)) {
+			cachedScreen = null;
+			cachedMenu = null;
+			return false;
+		}
+		AbstractContainerMenu menu = ((ContainerScreen) screen).getMenu();
+		int signature = layoutSignature(menu);
+		if (screen == cachedScreen && menu == cachedMenu && signature == cachedLayoutSignature) {
+			return cachedLoadoutView;
+		}
+		cachedScreen = screen;
+		cachedMenu = menu;
+		cachedLayoutSignature = signature;
+		cachedLoadoutView = !isOverviewPage(screen);
+		return cachedLoadoutView;
+	}
+
+	private static int layoutSignature(AbstractContainerMenu menu) {
+		int hash = 1;
+		for (int slot = 4; slot < menu.slots.size() && slot <= 47; slot++) {
+			if (slot == 8 || (slot >= 19 && slot <= 37) || (slot >= 48)) {
+				continue;
+			}
+			ItemStack stack = menu.slots.get(slot).getItem();
+			if (stack.isEmpty()) {
+				hash = 31 * hash;
+				continue;
+			}
+			hash = 31 * hash + stack.getItem().hashCode();
+			hash = 31 * hash + stack.getCount();
+			hash = 31 * hash + stack.getHoverName().getString().hashCode();
+			CompoundTag tag = stack.getTag();
+			hash = 31 * hash + (tag == null ? 0 : tag.hashCode());
+		}
+		return hash;
 	}
 
 	/** Reads the loadout from the open loadout view. Returns null when nothing usable is shown. */

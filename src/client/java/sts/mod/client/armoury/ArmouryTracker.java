@@ -77,7 +77,6 @@ public final class ArmouryTracker {
 	private static final long LINK_CHECK_INTERVAL_MS = 5000;
 	private static volatile boolean linkCheckInFlight;
 	private static volatile long lastLinkCheck;
-
 	private ArmouryTracker() {
 	}
 
@@ -107,21 +106,34 @@ public final class ArmouryTracker {
 		ensureItemsAndClasses();
 		ensureLinkStatus(mc);
 
-		// The loadout is only parsed on the loadout view; on the overview page
-		// the rows hold loadout icons which would parse as bogus equipment.
-		// Parsing also waits for the item dictionary: without it every icon
-		// would be recorded (and later uploaded) as an unknown item.
+		// Never parse the loadout here: it reads item tooltips and the class
+		// item's skill/spec lore, which is far too expensive for every tick.
+		// Parsing happens on demand when the player clicks Export or Save.
+		// On the overview page (or with no usable dictionary) clear stale data
+		// so an action can never target a different loadout.
 		boolean loadoutView = ArmouryLoadoutReader.isLoadoutView(screen);
-		if (loadoutView && itemsReady && items != null && !items.isEmpty()) {
-			ArmouryLoadoutReader.Loadout parsed = ArmouryLoadoutReader.read(screen, items(), classes());
-			if (parsed != null) {
-				loadout = parsed;
-			}
-		} else {
-			// Overview page, or the dictionary is still loading / unavailable:
-			// the action buttons must not be able to target a loadout.
+		if (!loadoutView || !itemsReady || items == null || items.isEmpty()) {
 			loadout = null;
 		}
+	}
+
+	/**
+	 * Re-reads the open Mechanical Armory loadout on demand (when the player
+	 * presses Export or Save) instead of polling every tick.
+	 */
+	public static ArmouryLoadoutReader.Loadout refreshLoadoutNow() {
+		Minecraft mc = Minecraft.getInstance();
+		Screen screen = mc.screen;
+		if (mc.player == null || screen == null || !ArmouryLoadoutReader.isLoadoutView(screen)
+			|| !itemsReady || items == null || items.isEmpty()) {
+			loadout = null;
+			return null;
+		}
+		ArmouryLoadoutReader.Loadout parsed = ArmouryLoadoutReader.read(screen, items(), classes());
+		if (parsed != null) {
+			loadout = parsed;
+		}
+		return loadout;
 	}
 
 

@@ -93,11 +93,15 @@ public final class ArmouryButtons {
 		}
 
 		Button export = new DraggableArmouryButton(positionX(0), positionY(0),
-			BUTTON_WIDTH, BUTTON_HEIGHT, EXPORT,
-			(button) -> openNamingOrRun(ArmouryTracker.currentBuildName(), ArmouryTracker::exportToClipboard));
+			BUTTON_WIDTH, BUTTON_HEIGHT, EXPORT, (button) -> {
+				ArmouryTracker.refreshLoadoutNow();
+				openNamingOrRun(ArmouryTracker.currentBuildName(), ArmouryTracker::exportToClipboard);
+			});
 		Button save = new DraggableArmouryButton(positionX(1), positionY(1),
-			BUTTON_WIDTH, BUTTON_HEIGHT, SAVE,
-			(button) -> openNamingOrRun(ArmouryTracker.currentBuildName(), ArmouryTracker::saveBuild));
+			BUTTON_WIDTH, BUTTON_HEIGHT, SAVE, (button) -> {
+				ArmouryTracker.refreshLoadoutNow();
+				openNamingOrRun(ArmouryTracker.currentBuildName(), ArmouryTracker::saveBuild);
+			});
 		Button link = new DraggableArmouryButton(positionX(2), positionY(2),
 			BUTTON_WIDTH, BUTTON_HEIGHT, LINK, (button) -> {
 				if (Boolean.TRUE.equals(ArmouryTracker.isLinked())) {
@@ -137,11 +141,10 @@ public final class ArmouryButtons {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		boolean hasLoadout = ArmouryTracker.currentLoadout() != null;
 		boolean onLoadoutView = ArmouryLoadoutReader.isLoadoutView(mc.screen);
 		boolean busy = ArmouryTracker.isBusy();
 		for (Button button : buttons) {
-			button.active = onLoadoutView && hasLoadout && !busy;
+			button.active = onLoadoutView && ArmouryTracker.itemsReady() && !busy;
 		}
 		if (buttons.size() == 3) {
 			Button link = buttons.get(2);

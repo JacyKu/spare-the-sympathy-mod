@@ -33,8 +33,9 @@ import sts.mod.client.armoury.ArmouryTracker;
  *     {@code Current Level: Level 1/2 [Enhanced]}.</li>
  *     <li>&lt;name&gt;'s Charms (/vc): the equipped charms, slots 45-51.</li>
  * </ul>
- * Parsing runs every client tick while one of those screens is open, so page
- * changes (class -> skills -> spec) merge in as they are browsed.
+ * Parsing refreshes periodically while one of those screens is open, so page
+ * changes (class -> skills -> spec) merge in as they are browsed without
+ * rebuilding tooltips every tick.
  */
 public final class ViewedPlayersTracker {
 	private static final String STATS_TITLE = "Player Stats Calculator";
@@ -63,6 +64,10 @@ public final class ViewedPlayersTracker {
 	// ageing out (browsing a GUI can take longer than the pending TTL).
 	private static boolean activeStatsRight;
 	private static boolean abilitiesLogged;
+	// Scanning the GUI reads every slot and its tooltips; doing it every tick
+	// causes severe frame drops. Refresh at a low fixed rate instead.
+	private static final long SCAN_INTERVAL_MS = 500;
+	private static long lastScanAt;
 
 	private ViewedPlayersTracker() {
 	}
@@ -78,6 +83,7 @@ public final class ViewedPlayersTracker {
 			activeName = null;
 			activeStatsRight = false;
 			abilitiesLogged = false;
+			lastScanAt = 0;
 		}
 		if (!(screen instanceof ContainerScreen container)) {
 			return;
@@ -96,10 +102,16 @@ public final class ViewedPlayersTracker {
 		if (newScreen) {
 			// A new build lookup (/ps, /pa or /vc): refresh the dictionary in
 			// the background so items added or renamed since the session
-			// started resolve (throttled inside; the screen re-parses every
-			// tick, so it picks the fresh dictionary up as soon as it lands).
+			// started resolve (throttled inside; the periodic scan picks the
+			// fresh dictionary up when it lands).
 			ArmouryTracker.refreshItemsForViewedPlayer();
 		}
+
+		long now = System.currentTimeMillis();
+		if (now - lastScanAt < SCAN_INTERVAL_MS) {
+			return;
+		}
+		lastScanAt = now;
 
 		if (kind == ViewedPlayers.Kind.STATS) {
 			ArmouryTracker.ensureItemsAndClasses();
