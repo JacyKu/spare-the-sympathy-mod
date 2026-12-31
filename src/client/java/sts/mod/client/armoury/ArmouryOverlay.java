@@ -12,6 +12,10 @@ import net.minecraft.client.gui.GuiGraphics;
  */
 public final class ArmouryOverlay {
 	private static final int BG = 0xE61B1B1B;
+	private static final long FEEDBACK_DURATION_MS = 7000;
+	private static String lastFeedback;
+	private static long lastFeedbackAt;
+	private static int cachedFeedbackWidth;
 
 	private ArmouryOverlay() {
 	}
@@ -31,17 +35,25 @@ public final class ArmouryOverlay {
 		}
 		String feedback = ArmouryTracker.feedback();
 		if (feedback == null || feedback.isEmpty()) {
+			lastFeedback = null;
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		long now = System.currentTimeMillis();
+		if (!feedback.equals(lastFeedback)) {
+			lastFeedback = feedback;
+			lastFeedbackAt = now;
+			cachedFeedbackWidth = mc.font.width(feedback);
+		} else if (now - lastFeedbackAt >= FEEDBACK_DURATION_MS) {
 			return;
 		}
 		graphics.flush();
 		com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
 		try {
-			Minecraft mc = Minecraft.getInstance();
 			Window window = mc.getWindow();
 			int width = window.getGuiScaledWidth();
 			int height = window.getGuiScaledHeight();
-			int textWidth = mc.font.width(feedback);
-			int fx = Math.max(4, width - textWidth - 16);
+			int fx = Math.max(4, width - cachedFeedbackWidth - 16);
 			graphics.fill(fx - 4, height - 30, width - 4, height - 12, BG);
 			graphics.drawString(mc.font, feedback, fx, height - 26, 0xFFFFFFFF);
 		} finally {

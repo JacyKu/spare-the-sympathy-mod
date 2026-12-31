@@ -51,6 +51,10 @@ public final class ArmouryButtons {
 	private static boolean positionDirty;
 	private static Screen buttonScreen;
 	private static List<Button> currentButtons;
+	private static boolean refreshCached;
+	private static List<Button> refreshedButtons;
+	private static boolean cachedActive;
+	private static boolean cachedLinked;
 
 	// Drag tracking: the dragged button follows the cursor exactly by
 	// remembering where the drag started and re-deriving its offset from the
@@ -117,6 +121,8 @@ public final class ArmouryButtons {
 
 		currentButtons = List.of(export, save, link);
 		buttonScreen = screen;
+		refreshCached = false;
+		refreshedButtons = null;
 		return currentButtons;
 	}
 
@@ -143,13 +149,21 @@ public final class ArmouryButtons {
 		Minecraft mc = Minecraft.getInstance();
 		boolean onLoadoutView = ArmouryLoadoutReader.isLoadoutView(mc.screen);
 		boolean busy = ArmouryTracker.isBusy();
+		boolean active = onLoadoutView && ArmouryTracker.itemsReady() && !busy;
+		Boolean linked = ArmouryTracker.isLinked();
+		boolean linkedState = Boolean.TRUE.equals(linked);
+		if (refreshCached && refreshedButtons == buttons && cachedActive == active && cachedLinked == linkedState) {
+			return;
+		}
+		refreshCached = true;
+		refreshedButtons = buttons;
+		cachedActive = active;
+		cachedLinked = linkedState;
 		for (Button button : buttons) {
-			button.active = onLoadoutView && ArmouryTracker.itemsReady() && !busy;
+			button.active = active;
 		}
 		if (buttons.size() == 3) {
 			Button link = buttons.get(2);
-			Boolean linked = ArmouryTracker.isLinked();
-			boolean linkedState = Boolean.TRUE.equals(linked);
 			link.setMessage(linkedState ? LINKED : LINK);
 		}
 	}

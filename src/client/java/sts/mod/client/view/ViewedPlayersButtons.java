@@ -2,6 +2,7 @@ package sts.mod.client.view;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -67,6 +68,17 @@ public final class ViewedPlayersButtons {
 	private static double dragStartMouseY;
 	private static int dragStartOffsetX;
 	private static int dragStartOffsetY;
+	private static boolean refreshCached;
+	private static List<Button> refreshedButtons;
+	private static String cachedRefreshPlayer;
+	private static boolean cachedViewedStats;
+	private static boolean cachedViewedAbilities;
+	private static boolean cachedViewedCharms;
+	private static int cachedAbilitiesProgress;
+	private static boolean cachedSpecSeen;
+	private static String cachedViewedSpec;
+	private static ViewedPlayers.Kind cachedNext;
+	private static boolean cachedHasData;
 
 	private ViewedPlayersButtons() {
 	}
@@ -135,6 +147,8 @@ public final class ViewedPlayersButtons {
 		currentButtons = List.of(ps, pa, vc, next, upload, export);
 		buttonScreen = screen;
 		draggingIndex = -1;
+		refreshCached = false;
+		refreshedButtons = null;
 		return currentButtons;
 	}
 
@@ -156,6 +170,38 @@ public final class ViewedPlayersButtons {
 		if (buttons == null || buttons.size() != 6 || player == null) {
 			return;
 		}
+		boolean viewedStats = ViewedPlayersTracker.isViewed(player, KINDS[0]);
+		boolean viewedAbilities = ViewedPlayersTracker.isViewed(player, KINDS[1]);
+		boolean viewedCharms = ViewedPlayersTracker.isViewed(player, KINDS[2]);
+		int snapshotProgress = ViewedPlayersTracker.abilitiesProgress(player);
+		boolean snapshotSpecSeen = ViewedPlayersTracker.specSeen(player);
+		String snapshotViewedSpec = ViewedPlayersTracker.viewedSpec(player);
+		ViewedPlayers.Kind snapshotNext = ViewedPlayersTracker.nextKind();
+		boolean snapshotCached = ViewedPlayersTracker.hasCachedData(player);
+		if (refreshCached
+			&& refreshedButtons == buttons
+			&& player.equals(cachedRefreshPlayer)
+			&& cachedViewedStats == viewedStats
+			&& cachedViewedAbilities == viewedAbilities
+			&& cachedViewedCharms == viewedCharms
+			&& cachedAbilitiesProgress == snapshotProgress
+			&& cachedSpecSeen == snapshotSpecSeen
+			&& Objects.equals(cachedViewedSpec, snapshotViewedSpec)
+			&& cachedNext == snapshotNext
+			&& cachedHasData == snapshotCached) {
+			return;
+		}
+		refreshCached = true;
+		refreshedButtons = buttons;
+		cachedRefreshPlayer = player;
+		cachedViewedStats = viewedStats;
+		cachedViewedAbilities = viewedAbilities;
+		cachedViewedCharms = viewedCharms;
+		cachedAbilitiesProgress = snapshotProgress;
+		cachedSpecSeen = snapshotSpecSeen;
+		cachedViewedSpec = snapshotViewedSpec;
+		cachedNext = snapshotNext;
+		cachedHasData = snapshotCached;
 		for (int i = 0; i < KINDS.length; i++) {
 			ViewedPlayers.Kind view = KINDS[i];
 			String tag = ViewedPlayersTracker.tagFor(view).toUpperCase(Locale.ROOT);
@@ -165,7 +211,7 @@ public final class ViewedPlayersButtons {
 				// (selected) spec's page. Show the progress; while the spec
 				// page is missing, the tooltip tells whether a spec is
 				// selected so it can be visited too.
-				int progress = ViewedPlayersTracker.abilitiesProgress(player);
+				int progress = cachedAbilitiesProgress;
 				button.setMessage(
 					Component.literal(tag + " " + progress + "/2")
 						.withStyle(
@@ -191,7 +237,7 @@ public final class ViewedPlayersButtons {
 					+ " (/" + ViewedPlayersTracker.tagFor(view) + " " + player + ")"
 			)));
 		}
-		ViewedPlayers.Kind next = ViewedPlayersTracker.nextKind();
+		ViewedPlayers.Kind next = cachedNext;
 		Button nextButton = buttons.get(3);
 		nextButton.setMessage(
 			Component.literal("Next: " + ViewedPlayersTracker.tagFor(next).toUpperCase(Locale.ROOT))
@@ -200,7 +246,7 @@ public final class ViewedPlayersButtons {
 			"Open /" + ViewedPlayersTracker.tagFor(next) + " " + player
 		)));
 
-		boolean cached = ViewedPlayersTracker.hasCachedData(player);
+		boolean cached = cachedHasData;
 		String emptyHint = "Nothing cached for " + player + " yet - view them with /ps, /pa and /vc first";
 		Button upload = buttons.get(4);
 		upload.visible = cached;

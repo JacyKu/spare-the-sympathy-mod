@@ -18,7 +18,36 @@ public final class ClassSelectionPage {
 
 	private static final String TITLE = "Class Selection GUI";
 
+	// Page/header detection reads slot NBT/texture metadata and can fall back to
+	// scanning all 54 slots. Cache it per open screen/menu state so the overlay
+	// hot path does not repeat that work every tick/frame.
+	private static Screen cachedScreen;
+	private static AbstractContainerMenu cachedMenu;
+	private static int cachedStateId = Integer.MIN_VALUE;
+	private static boolean cacheReady;
+	private static boolean pageKeyCached;
+	private static String cachedPageKey;
+	private static boolean pageCached;
+	private static Page cachedPage = Page.OTHER;
+	private static boolean headerCached;
+	private static String cachedHeader = "";
+
 	private ClassSelectionPage() {
+	}
+
+	private static void ensureCache(Screen screen, ContainerScreen container) {
+		AbstractContainerMenu menu = container.getMenu();
+		int stateId = menu.getStateId();
+		if (cacheReady && cachedScreen == screen && cachedMenu == menu && cachedStateId == stateId) {
+			return;
+		}
+		cachedScreen = screen;
+		cachedMenu = menu;
+		cachedStateId = stateId;
+		cacheReady = true;
+		pageKeyCached = false;
+		pageCached = false;
+		headerCached = false;
 	}
 
 	public static boolean isClassSelection(Screen screen) {
@@ -31,14 +60,26 @@ public final class ClassSelectionPage {
 	/** The page texture key (gui_class_2_2 etc.), or null without GUI textures. */
 	public static String pageKey(Screen screen) {
 		if (!(screen instanceof ContainerScreen container) || !isClassSelection(screen)) return null;
+		ensureCache(screen, container);
+		if (pageKeyCached) return cachedPageKey;
 		AbstractContainerMenu menu = container.getMenu();
 		String texture = guiTexture(menu.getSlot(45).getItem());
 		if (texture == null) texture = guiTexture(menu.getSlot(53).getItem());
-		return texture == null ? null : texture.replaceAll("_[lr]$", "");
+		cachedPageKey = texture == null ? null : texture.replaceAll("_[lr]$", "");
+		pageKeyCached = true;
+		return cachedPageKey;
 	}
 
 	public static Page page(Screen screen) {
 		if (!(screen instanceof ContainerScreen container) || !isClassSelection(screen)) return Page.OTHER;
+		ensureCache(screen, container);
+		if (pageCached) return cachedPage;
+		cachedPage = computePage(container);
+		pageCached = true;
+		return cachedPage;
+	}
+
+	private static Page computePage(ContainerScreen container) {
 		AbstractContainerMenu menu = container.getMenu();
 
 		// The real GUI's texture identifier is stored on the bottom-left filler
@@ -113,7 +154,11 @@ public final class ClassSelectionPage {
 	public static String headerName(ContainerScreen container) {
 		AbstractContainerMenu menu = container.getMenu();
 		if (menu == null || menu.slots.size() <= 4) return "";
-		return menu.getSlot(4).getItem().getHoverName().getString().trim();
+		ensureCache(container, container);
+		if (headerCached) return cachedHeader;
+		cachedHeader = menu.getSlot(4).getItem().getHoverName().getString().trim();
+		headerCached = true;
+		return cachedHeader;
 	}
 
 	public static String guiTexture(ItemStack stack) {

@@ -1,6 +1,6 @@
 package sts.mod.client.skills;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -12,8 +12,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.FastColor;
+import org.joml.Matrix4f;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -91,6 +94,7 @@ public final class SkillPickerOverlay {
 	private static int textY;
 	private static int textWidth;
 	private static int textHeight;
+	private static RenderCache renderCache;
 
 	private SkillPickerOverlay() {
 	}
@@ -243,50 +247,210 @@ public final class SkillPickerOverlay {
 			return;
 		}
 		ContainerScreen container = (ContainerScreen) mc.screen;
+		AbstractContainerMenu menu = container.getMenu();
+		if (menu == null) {
+			clearTextBounds();
+			return;
+		}
+		String baseColorRaw = StsConfig.skillPickerHighlightColor();
+		String specColorRaw = StsConfig.skillPickerSpecHighlightColor();
+		String enhancementColorRaw = StsConfig.skillPickerEnhancementHighlightColor();
+		boolean borderOnly = StsConfig.skillPickerBorderOnly();
 		ClassSelectionPage.Page page = ClassSelectionPage.page(container);
-		int baseColor = parseColor(StsConfig.skillPickerHighlightColor());
-		int specColor = parseColor(StsConfig.skillPickerSpecHighlightColor());
-		int enhancementColor = parseColor(StsConfig.skillPickerEnhancementHighlightColor());
+		int stateId = menu.getStateId();
+		RenderCache cache = renderCache;
+		if (cache == null
+			|| cache.screen != mc.screen
+			|| cache.menu != menu
+			|| cache.stateId != stateId
+			|| cache.payload != payload
+			|| cache.catalog != catalog
+			|| cache.page != page
+			|| cache.borderOnly != borderOnly
+			|| !cache.baseColorRaw.equals(baseColorRaw)
+			|| !cache.specColorRaw.equals(specColorRaw)
+			|| !cache.enhancementColorRaw.equals(enhancementColorRaw)) {
+			cache = buildRenderCache(mc, container, page, baseColorRaw, specColorRaw, enhancementColorRaw, borderOnly);
+			renderCache = cache;
+		}
+		if (cache.highlights.isEmpty() && cache.lines.isEmpty()) {
+			clearTextBounds();
+			return;
+		}
+		// GuiGraphics.fill/drawString flush the whole buffer after every single call
+		// when unmanaged (which screen rendering is). Batch all highlights and text
+		// into one buffer pass so the frame pays two draw calls instead of one per
+		// box and line.
+		graphics.flush();
+		if (!cache.highlights.isEmpty()) {
+			drawCachedHighlights(graphics, container, cache);
+			graphics.flush();
+		}
+		if (!cache.lines.isEmpty()) {
+			drawCachedText(graphics, mc, cache);
+			graphics.flush();
+		}
+	}
+
+	private static RenderCache buildRenderCache(Minecraft mc, ContainerScreen container, ClassSelectionPage.Page page,
+		String baseColorRaw, String specColorRaw, String enhancementColorRaw, boolean borderOnly) {
+		int baseColor = parseColor(baseColorRaw);
+		int specColor = parseColor(specColorRaw);
+		int enhancementColor = parseColor(enhancementColorRaw);
 		int baseFill = (baseColor & 0x00FFFFFF) | 0x88000000;
 		int specFill = (specColor & 0x00FFFFFF) | 0x88000000;
 		int enhancementFill = (enhancementColor & 0x00FFFFFF) | 0x88000000;
 		boolean classPage = page == ClassSelectionPage.Page.CLASS
 			|| (page == ClassSelectionPage.Page.OTHER && ClassSelectionPage.isClassPage(container));
+		List<Highlight> highlights = new ArrayList<>();
+		List<TextLine> lines = new ArrayList<>();
+		int lineHeight = mc.font.lineHeight + 2;
+		int maxWidth = 0;
 		if (classPage) {
-			graphics.flush();
-			RenderSystem.disableDepthTest();
-			try {
-				drawClassPage(graphics, mc, container, baseFill, baseColor);
-			} finally {
-				graphics.flush();
-				RenderSystem.enableDepthTest();
+			String className = payload.className() == null ? "" : payload.className().trim();
+			String specName = payload.specName() == null ? "" : payload.specName().trim();
+			if (!className.isEmpty()) {
+				for (int slot : findClassCardSlots(container, className)) {
+					highlights.add(new Highlight(slot, baseFill, baseColor));
+				}
+				int lineColor = 0xFF000000 | (baseColor & 0x00FFFFFF);
+				lines.add(textLine(mc, "Class: " + className + (specName.isEmpty() ? "" : " / Spec: " + specName), lineColor));
 			}
+		} else {
+			Map<String, SkillTarget> targets = buildTargets(container, page);
+			if (!targets.isEmpty()) {
+				boolean specPage = page == ClassSelectionPage.Page.SPEC;
+				int color = specPage ? specColor : baseColor;
+				int fill = specPage ? specFill : baseFill;
+				boolean matches = matchesPage(container, page);
+				Map<String, SkillSlots> slotsByName = new LinkedHashMap<>();
+				for (Map.Entry<String, SkillTarget> entry : targets.entrySet()) {
+					SkillSlots slots = findSlots(container, entry.getKey());
+					slotsByName.put(entry.getKey(), slots);
+					SkillTarget target = entry.getValue();
+					if (slots == null || (!matches && target.points() == 0)) {
+						// Don't ask the player to remove their whole current page when
+						// the imported build is for another class/spec.
+						continue;
+					}
+					if (target.points() > slots.currentLevel) {
+						// Clicking level 2 also applies level 1, so only the highest
+						// needed clickable level is highlighted.
+						int slot = target.points() >= 2 ? slots.level2Slot : slots.level1Slot;
+						highlights.add(new Highlight(slot, fill, color));
+					} else if (target.points() < slots.currentLevel) {
+						// Clicking a level sets that level directly. Never highlight
+						// the base ability icon (removing a skill entirely would need
+						// it, but that is deliberately left unhighlighted).
+						if (target.points() == 1) {
+							highlights.add(new Highlight(slots.level1Slot, fill, color));
+						}
+					}
+					// Spec abilities never have enhancement slots; ignore any stale
+					// enhancement bit that arrived with an older build token.
+					if (!specPage && slots.enhanced != target.enhanced()) {
+						highlights.add(new Highlight(slots.enhancementSlot, enhancementFill, color));
+					}
+				}
+				// The spec card highlight helps pick the spec, but once the spec
+				// skill page is open that slot shows spec abilities. Don't cover it
+				// there; it comes back when returning to the previous page.
+				if (!specPage && payload.specName() != null && !payload.specName().isBlank()) {
+					for (int slot : findSpecCardSlots(container, payload.specName().trim())) {
+						highlights.add(new Highlight(slot, specFill, specColor));
+					}
+				}
+				int pageColor = specPage ? specColor : baseColor;
+				int mismatchColor = 0xFF000000 | (pageColor & 0x00FFFFFF);
+				int enhancementMismatchColor = 0xFF000000 | (enhancementColor & 0x00FFFFFF);
+				for (Map.Entry<String, SkillTarget> entry : targets.entrySet()) {
+					SkillSlots slots = slotsByName.get(entry.getKey());
+					int current = slots == null ? 0 : slots.currentLevel;
+					boolean currentEnhanced = slots != null && slots.enhanced;
+					SkillTarget target = entry.getValue();
+					if (target.points() == 0 && current == 0 && !target.enhanced()) {
+						continue;
+					}
+					boolean match = current == target.points() && currentEnhanced == target.enhanced();
+					boolean enhancementMismatch = !specPage && currentEnhanced != target.enhanced();
+					String label = entry.getKey() + " " + target.points() + (target.enhanced() ? "*" : "")
+						+ (current > 0 ? " [x]" : " [ ]");
+					if (!match) {
+						label += " (" + current + (currentEnhanced ? "E" : "") + ")";
+					}
+					int lineColor = match ? 0xFF7EE787 : enhancementMismatch ? enhancementMismatchColor : mismatchColor;
+					lines.add(textLine(mc, label, lineColor));
+				}
+			}
+		}
+		for (TextLine line : lines) {
+			maxWidth = Math.max(maxWidth, line.width());
+		}
+		int textHeight = lines.size() * lineHeight;
+		return new RenderCache(mc.screen, container.getMenu(), container.getMenu().getStateId(), payload, catalog, page,
+			baseColorRaw, specColorRaw, enhancementColorRaw, borderOnly, highlights, lines, lineHeight, maxWidth, textHeight);
+	}
+
+	private static TextLine textLine(Minecraft mc, String text, int color) {
+		return new TextLine(text, color, mc.font.width(text));
+	}
+
+	private static void drawCachedHighlights(GuiGraphics graphics, ContainerScreen container, RenderCache cache) {
+		AbstractContainerMenu menu = container.getMenu();
+		if (menu == null || cache.highlights.isEmpty()) {
 			return;
 		}
-		Map<String, SkillTarget> targets = buildTargets(container, page);
-		if (targets.isEmpty()) {
-			clearTextBounds();
-			return;
+		Matrix4f pose = graphics.pose().last().pose();
+		VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
+		for (Highlight highlight : cache.highlights) {
+			int index = highlight.slot();
+			if (index < 0 || index >= menu.slots.size()) {
+				continue;
+			}
+			Slot slot = menu.getSlot(index);
+			int x = container.leftPos + slot.x - 1;
+			int y = container.topPos + slot.y - 1;
+			if (cache.borderOnly) {
+				int border = highlight.border();
+				fill(consumer, pose, x, y, x + 18, y + 1, border);
+				fill(consumer, pose, x, y + 17, x + 18, y + 18, border);
+				fill(consumer, pose, x, y, x + 1, y + 18, border);
+				fill(consumer, pose, x + 17, y, x + 18, y + 18, border);
+			} else {
+				fill(consumer, pose, x, y, x + 18, y + 18, highlight.fill());
+			}
 		}
-		boolean specPage = page == ClassSelectionPage.Page.SPEC;
-		int color = specPage ? specColor : baseColor;
-		int fill = specPage ? specFill : baseFill;
-		boolean matches = matchesPage(container, page);
-		graphics.flush();
-		RenderSystem.disableDepthTest();
-		try {
-			drawHighlights(graphics, container, targets, matches, fill, color, enhancementFill);
-			// Flush the slot overlays before drawing the font layer; both use
-			// different render types and this keeps the highlight quads from
-			// being ordered behind the text/item buffers.
-			graphics.flush();
-			drawSpecCardHighlights(graphics, container, specFill, specColor);
-			graphics.flush();
-			drawTextList(graphics, mc, container, targets, baseColor, specColor, enhancementColor);
-		} finally {
-			graphics.flush();
-			RenderSystem.enableDepthTest();
+	}
+
+	/** Same vertex order/colour conversion as GuiGraphics.fill, without flushing. */
+	private static void fill(VertexConsumer consumer, Matrix4f pose, int x1, int y1, int x2, int y2, int color) {
+		int minX = Math.min(x1, x2);
+		int minY = Math.min(y1, y2);
+		int maxX = Math.max(x1, x2);
+		int maxY = Math.max(y1, y2);
+		float alpha = FastColor.ARGB32.alpha(color) / 255.0F;
+		float red = FastColor.ARGB32.red(color) / 255.0F;
+		float green = FastColor.ARGB32.green(color) / 255.0F;
+		float blue = FastColor.ARGB32.blue(color) / 255.0F;
+		consumer.vertex(pose, minX, minY, 0.0F).color(red, green, blue, alpha).endVertex();
+		consumer.vertex(pose, minX, maxY, 0.0F).color(red, green, blue, alpha).endVertex();
+		consumer.vertex(pose, maxX, maxY, 0.0F).color(red, green, blue, alpha).endVertex();
+		consumer.vertex(pose, maxX, minY, 0.0F).color(red, green, blue, alpha).endVertex();
+	}
+
+	private static void drawCachedText(GuiGraphics graphics, Minecraft mc, RenderCache cache) {
+		int x = draggingText ? textDragX : StsConfig.skillPickerRowX();
+		int y = draggingText ? textDragY : StsConfig.skillPickerRowY();
+		textX = x;
+		textY = y;
+		Matrix4f pose = graphics.pose().last().pose();
+		for (TextLine line : cache.lines) {
+			mc.font.drawInBatch(line.text(), x, y, line.color(), true, pose, graphics.bufferSource(),
+				Font.DisplayMode.NORMAL, 0, 15728880);
+			y += cache.lineHeight;
 		}
+		textWidth = cache.textWidth;
+		textHeight = cache.textHeight;
 	}
 
 	private static boolean eligible(Minecraft mc) {
@@ -356,6 +520,7 @@ public final class SkillPickerOverlay {
 		linkValue = "";
 		dragging = false;
 		draggingText = false;
+		renderCache = null;
 		clearTextBounds();
 	}
 
@@ -365,6 +530,7 @@ public final class SkillPickerOverlay {
 		screen = null;
 		dragging = false;
 		draggingText = false;
+		renderCache = null;
 		clearTextBounds();
 	}
 
@@ -1030,6 +1196,31 @@ public final class SkillPickerOverlay {
 	}
 
 	private record Loaded(BuildSkills skills, List<StsApiClient.GameClass> catalog) {
+	}
+
+	private record Highlight(int slot, int fill, int border) {
+	}
+
+	private record TextLine(String text, int color, int width) {
+	}
+
+	private record RenderCache(
+		Screen screen,
+		AbstractContainerMenu menu,
+		int stateId,
+		BuildSkills payload,
+		List<StsApiClient.GameClass> catalog,
+		ClassSelectionPage.Page page,
+		String baseColorRaw,
+		String specColorRaw,
+		String enhancementColorRaw,
+		boolean borderOnly,
+		List<Highlight> highlights,
+		List<TextLine> lines,
+		int lineHeight,
+		int textWidth,
+		int textHeight
+	) {
 	}
 
 	private record SkillSlots(int abilitySlot, int level1Slot, int level2Slot,

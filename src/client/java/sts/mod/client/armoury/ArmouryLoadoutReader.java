@@ -143,7 +143,11 @@ public final class ArmouryLoadoutReader {
 			return false;
 		}
 		AbstractContainerMenu menu = ((ContainerScreen) screen).getMenu();
-		int signature = layoutSignature(menu);
+		// The menu state id changes when the server syncs slot contents, so it
+		// is a cheap cache key. Fall back to the slot signature only if a menu
+		// has no state id at all.
+		int stateId = menu.getStateId();
+		int signature = stateId > 0 ? stateId : layoutSignature(menu);
 		if (screen == cachedScreen && menu == cachedMenu && signature == cachedLayoutSignature) {
 			return cachedLoadoutView;
 		}
