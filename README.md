@@ -2,18 +2,19 @@
 
 A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [sts.deepa.cat](https://sts.deepa.cat): save, share and export builds from the Mechanical Armory, cache other players' builds with `/ps`, `/pa` and `/vc`, upload Runestone Codex decks and card collections, highlight build skill picks on the Class Selection GUI, upload in-game items as custom items, and dump resource pack textures into STS spritesheets.
 
-## Features
+## Commands
 
-- **Account linking** - `/sts link` (or the Armoury's `Link Account` button) connects your Minecraft profile to your STS Discord account so builds, decks and items can be saved to it.
-- **Mechanical Armory integration** - adds `Export Link`, `Save to Profile` and `Link Account` buttons to the Mechanical Armory as draggable on-screen buttons; positions are configurable in Mod Menu. Shift-click `Export Link` or `Save to Profile` to skip the name prompt.
-- **Build sharing and saving** - `Export Link` creates a shareable STS build link, while `Save to Profile` stores the build on your linked account. Unknown equipment is created automatically as a custom item when you save a build.
-- **Viewed-player builds** - browse another player with `/ps`, `/pa` and `/vc` (or `/buildstealer2000 <player>`); the mod caches their equipment, abilities and charms, with PS/PA/VC, `Next`, `Upload` and `Export` buttons in those GUIs.
-- **Runestone Codex uploads** - on the Runestone Codex screen, click `Upload Deck to My Decks` on the Deck Overview to save the open deck to your linked account's My Decks, or `Update Owned Cards on STS` on Card Storage to update your owned card collection.
-- **Skill picker overlay** - on the Class Selection GUI, load a build ID or STS build link to highlight the skill, spec and enhancement slots for that build and compare them with your current character. Visibility, highlight colors, border-only mode and positions are configurable in Mod Menu.
-- **Build signs** - right-click a sign containing `[STS]` and a build ID (on separate lines or the same line) to post the build's clickable link in chat.
-- **Commands** - `/sts help`, `/sts link`, `/sts upload_item`, `/sts dump [dir]`, `/sts dump upload [dir]`, `/sts upload_textures [dir]`, `/sts export_build <player> <build name>`, `/sts upload_build <player> <build name>`, `/sts config`, and `/buildstealer2000 <player>`. `<build name>` accepts spaces.
-- **Item uploads** - `/sts upload_item` uploads the item in your main hand to your custom items; duplicates are skipped.
-- **Texture dump and upload** - `/sts dump [dir]` renders the Monumenta items API through the in-game CIT/ETF/EMF pipeline into STS spritesheets. Moderators can upload a dump with `/sts dump upload [dir]` or upload an existing dump with `/sts upload_textures [dir]`.
+- `/sts` or `/sts help` - Show the command list in chat.
+- `/sts link` - Link your Minecraft profile to your STS Discord account.
+- `/sts upload_item` - Upload the held item as a custom item on your linked account; duplicates are skipped.
+- `/sts dump [dir]` - Dump Monumenta item textures and metadata into a local folder (default folder if omitted).
+- `/sts upload_textures [dir]` - Upload an existing texture dump to STS (moderator only).
+- `/sts export_build <player> <build name>` - Generate a shareable builder link for a viewed player's cached build.
+- `/sts upload_build <player> <build name>` - Upload a viewed player's cached build to your linked account.
+- `/sts config` - Open the mod configuration screen.
+- `/buildstealer2000 <player>` - Alias for `/ps <player>`; opens their stats GUI and caches their build.
+
+`<build name>` accepts spaces.
 
 ## Requirements
 
