@@ -16,6 +16,13 @@ A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [st
 
 `<build name>` accepts spaces.
 
+## Buttons
+
+- **Mechanical Armory** - `Export Link`, `Save to Profile` and `Link Account` appear as draggable on-screen buttons (positions configurable in Mod Menu). Shift-click `Export Link` or `Save to Profile` to skip the name prompt. `Export Link` creates a shareable build link, while `Save to Profile` stores the build on your linked account.
+- **Viewed-player GUIs** - while browsing another player with `/ps`, `/pa` or `/vc`, the PS/PA/VC buttons show whether each part of their build is cached and open that view, `Next` opens the next view for the same player, and `Upload` / `Export` save the cached build to your account or create a shareable link. Shift-click Upload/Export to skip the name prompt.
+- **Runestone Codex** - click `Upload Deck to My Decks` on the Deck Overview to save the open deck to your linked account, or `Update Owned Cards on STS` on Card Storage to update your owned card collection.
+- **Class Selection** - the skill picker overlay lets you load a build ID or STS build link to highlight its skill, spec and enhancement slots and compare them with your current character. Visibility, highlight colors, border-only mode and positions are configurable in Mod Menu.
+
 ## Requirements
 
 - Minecraft 1.20.4
