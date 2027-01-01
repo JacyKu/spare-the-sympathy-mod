@@ -4,13 +4,16 @@ A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [st
 
 ## Features
 
-- **Mechanical Armory buttons** - `Export Link`, `Save to Profile` and `Link Account` as draggable on-screen buttons (positions configurable in Mod Menu). Shift-click Export/Save to skip the name prompt.
+- **Account linking** - `/sts link` (or the Armoury's `Link Account` button) connects your Minecraft profile to your STS Discord account so builds, decks and items can be saved to it.
+- **Mechanical Armory integration** - adds `Export Link`, `Save to Profile` and `Link Account` buttons to the Mechanical Armory as draggable on-screen buttons; positions are configurable in Mod Menu. Shift-click `Export Link` or `Save to Profile` to skip the name prompt.
+- **Build sharing and saving** - `Export Link` creates a shareable STS build link, while `Save to Profile` stores the build on your linked account. Unknown equipment is created automatically as a custom item when you save a build.
 - **Viewed-player builds** - browse another player with `/ps`, `/pa` and `/vc` (or `/buildstealer2000 <player>`); the mod caches their equipment, abilities and charms, with PS/PA/VC, `Next`, `Upload` and `Export` buttons in those GUIs.
 - **Runestone Codex uploads** - on the Runestone Codex screen, click `Upload Deck to My Decks` on the Deck Overview to save the open deck to your linked account's My Decks, or `Update Owned Cards on STS` on Card Storage to update your owned card collection.
-- **Skill picker overlay** - on the Class Selection GUI, load a build ID or STS build link to highlight the skill, spec and enhancement slots for that build and compare them with your current character. Highlight colors, border-only mode, and positions are configurable in Mod Menu.
-- **Commands** - `/sts help`, `/sts link`, `/sts upload_item`, `/sts dump [dir]`, `/sts dump upload [dir]`, `/sts upload_textures [dir]`, `/sts export_build <player> <build name>` (shareable link), `/sts upload_build <player> <build name>` (saved to your account), `/sts config`, and `/buildstealer2000 <player>`.
-- **Item uploads** - `/sts upload_item` sends the held item to your custom items, and unknown equipment is created automatically when you save a build.
-- **Texture dump** - renders the Monumenta items API through the in-game CIT/ETF/EMF pipeline into STS spritesheets.
+- **Skill picker overlay** - on the Class Selection GUI, load a build ID or STS build link to highlight the skill, spec and enhancement slots for that build and compare them with your current character. Visibility, highlight colors, border-only mode and positions are configurable in Mod Menu.
+- **Build signs** - right-click a sign containing `[STS]` and a build ID (on separate lines or the same line) to post the build's clickable link in chat.
+- **Commands** - `/sts help`, `/sts link`, `/sts upload_item`, `/sts dump [dir]`, `/sts dump upload [dir]`, `/sts upload_textures [dir]`, `/sts export_build <player> <build name>`, `/sts upload_build <player> <build name>`, `/sts config`, and `/buildstealer2000 <player>`. `<build name>` accepts spaces.
+- **Item uploads** - `/sts upload_item` uploads the item in your main hand to your custom items; duplicates are skipped.
+- **Texture dump and upload** - `/sts dump [dir]` renders the Monumenta items API through the in-game CIT/ETF/EMF pipeline into STS spritesheets. Moderators can upload a dump with `/sts dump upload [dir]` or upload an existing dump with `/sts upload_textures [dir]`.
 
 ## Requirements
 
@@ -59,3 +62,7 @@ This dumps the textures and uploads them when the dump finishes. To upload an ex
 ## Animated and oversized items
 
 The dump captures every frame of animated item textures into horizontal strips on a dedicated spritesheet (`sts-itemsheet-anim.png`, separate from the static sheet). The manifest records the per-frame dwell times (in ticks, 50 ms each), a per-entry `sheet` field, and frame 0 is also used as the static icon. Items whose icon extends beyond the 16-unit icon box (e.g. oversized models such as the Plate of Nessi) are re-captured at a wide projection and cropped to their content bounds, with the resulting cell size recorded in the manifest (`w`/`h`).
+
+## Source
+
+The source for the mod lives at [JacyKu/spare-the-sympathy-mod](https://github.com/JacyKu/spare-the-sympathy-mod).
