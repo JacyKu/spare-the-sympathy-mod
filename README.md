@@ -1,12 +1,14 @@
 # Spare the Sympathy
 
-A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [sts.deepa.cat](https://sts.deepa.cat): save, share and export builds from the Mechanical Armory, cache other players' builds with `/ps`, `/pa` and `/vc`, upload in-game items as custom items, and dump resource pack textures into STS spritesheets.
+A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [sts.deepa.cat](https://sts.deepa.cat): save, share and export builds from the Mechanical Armory, cache other players' builds with `/ps`, `/pa` and `/vc`, upload Runestone Codex decks and card collections, highlight build skill picks on the Class Selection GUI, upload in-game items as custom items, and dump resource pack textures into STS spritesheets.
 
 ## Features
 
-- **Mechanical Armory buttons** - Export Link, Save to Profile and Link Account as draggable on-screen buttons (position configurable in Mod Menu).
-- **Viewed-player builds** - browse another player with `/ps`, `/pa` and `/vc`; the mod caches their equipment, abilities and charms, with status buttons and `Next` in those GUIs.
-- **Commands** - `/sts help`, `/sts link`, `/sts upload_item`, `/sts dump [dir]`, `/sts dump upload [dir]`, `/sts upload_textures [dir]`, `/sts export_build <player> <build name>` (shareable link) and `/sts upload_build <player> <build name>` (saved to your account).
+- **Mechanical Armory buttons** - `Export Link`, `Save to Profile` and `Link Account` as draggable on-screen buttons (positions configurable in Mod Menu). Shift-click Export/Save to skip the name prompt.
+- **Viewed-player builds** - browse another player with `/ps`, `/pa` and `/vc` (or `/buildstealer2000 <player>`); the mod caches their equipment, abilities and charms, with PS/PA/VC, `Next`, `Upload` and `Export` buttons in those GUIs.
+- **Runestone Codex uploads** - on the Runestone Codex screen, click `Upload Deck to My Decks` on the Deck Overview to save the open deck to your linked account's My Decks, or `Update Owned Cards on STS` on Card Storage to update your owned card collection.
+- **Skill picker overlay** - on the Class Selection GUI, load a build ID or STS build link to highlight the skill, spec and enhancement slots for that build and compare them with your current character. Highlight colors, border-only mode, and positions are configurable in Mod Menu.
+- **Commands** - `/sts help`, `/sts link`, `/sts upload_item`, `/sts dump [dir]`, `/sts dump upload [dir]`, `/sts upload_textures [dir]`, `/sts export_build <player> <build name>` (shareable link), `/sts upload_build <player> <build name>` (saved to your account), `/sts config`, and `/buildstealer2000 <player>`.
 - **Item uploads** - `/sts upload_item` sends the held item to your custom items, and unknown equipment is created automatically when you save a build.
 - **Texture dump** - renders the Monumenta items API through the in-game CIT/ETF/EMF pipeline into STS spritesheets.
 
@@ -16,9 +18,11 @@ A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [st
 - Fabric Loader 0.18.6+
 - Java 17+
 - [Fabric API](https://modrinth.com/mod/fabric-api)
+- [Cloth Config](https://modrinth.com/mod/cloth-config)
 - [CIT Resewn](https://modrinth.com/mod/cit-resewn) 1.1.4-1.1.5
 - [Entity Texture Features](https://modrinth.com/mod/entitytexturefeatures) 7.0.8
 - [Entity Model Features](https://modrinth.com/mod/entity-model-features) 3.0.10
+- [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
 
 ## Building
 
@@ -26,7 +30,7 @@ A client-side Fabric mod for Minecraft 1.20.4 that integrates Monumenta with [st
 ./gradlew build
 ```
 
-The built jar is at `build/libs/sparethesympathy-0.1.0.jar`.
+The built jar is at `build/libs/spare-the-sympathy-1.0.0.jar`.
 
 ## Running
 
@@ -55,3 +59,7 @@ This dumps the textures and uploads them when the dump finishes. To upload an ex
 ## Animated and oversized items
 
 The dump captures every frame of animated item textures into horizontal strips on a dedicated spritesheet (`sts-itemsheet-anim.png`, separate from the static sheet). The manifest records the per-frame dwell times (in ticks, 50 ms each), a per-entry `sheet` field, and frame 0 is also used as the static icon. Items whose icon extends beyond the 16-unit icon box (e.g. oversized models such as the Plate of Nessi) are re-captured at a wide projection and cropped to their content bounds, with the resulting cell size recorded in the manifest (`w`/`h`).
+
+## Source
+
+The source for the mod lives at [JacyKu/spare-the-sympathy-mod](https://github.com/JacyKu/spare-the-sympathy-mod).
